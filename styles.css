@@ -163,6 +163,28 @@ h1 {
     font-size: 12px;
 }
 
+.roster-sort {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #a1a99f;
+    font-size: 11px;
+}
+
+.roster-sort select {
+    height: 34px;
+    padding: 0 9px;
+    border: 1px solid var(--border);
+    background: var(--surface-raised);
+    color: var(--text);
+    font: inherit;
+}
+
+.roster-sort select:focus-visible {
+    border-color: var(--gold);
+    outline: none;
+}
+
 .faction-count {
     gap: 8px;
 }
@@ -738,14 +760,20 @@ code {
     }
 
     .roster-summary {
+        flex-wrap: wrap;
         min-height: 70px;
         margin-top: 28px;
-        padding: 0 13px;
+        padding: 10px 13px;
     }
 
     .summary-factions {
         gap: 10px;
         font-size: 10px;
+    }
+
+    .roster-sort {
+        flex-basis: 100%;
+        justify-content: flex-end;
     }
 
     .mini-crest {

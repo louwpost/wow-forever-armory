@@ -58,28 +58,8 @@ foreach (array_keys($slugs) as $slug) {
         continue;
     }
 
-    $cacheData = json_encode(
-        ['fetched_at' => $result['fetched_at'], 'character' => $result['character']],
-        JSON_UNESCAPED_UNICODE
-    );
-    if ($cacheData === false) {
-        error_log('Armory cache refresh could not encode character data for slug: ' . $slug);
-        $failed = true;
-        continue;
-    }
-
-    $cachePath = armoryCharacterCachePath($slug);
-    $temporaryPath = tempnam(dirname($cachePath), basename($cachePath) . '.tmp-');
-    if ($temporaryPath === false) {
-        error_log('Armory cache refresh could not create a temporary cache file for slug: ' . $slug);
-        $failed = true;
-        continue;
-    }
-
-    $written = file_put_contents($temporaryPath, $cacheData, LOCK_EX);
-    if ($written !== strlen($cacheData) || !rename($temporaryPath, $cachePath)) {
-        @unlink($temporaryPath);
-        error_log('Armory cache refresh could not save character data for slug: ' . $slug);
+    if (!cacheArmoryCharacter($slug, $result)) {
+        error_log('Armory cache refresh failed to save character data for slug: ' . $slug);
         $failed = true;
     }
 }

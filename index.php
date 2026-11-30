@@ -9,6 +9,8 @@ $rosterMessage = null;
 $rosterMessageType = 'success';
 $realNamesBySlug = [];
 $rosterEntries = [];
+$newCharacterSlug = null;
+$newCharacterLookup = null;
 
 foreach ($characterSlugs as $key => $entry) {
     if (is_array($entry) && isset($entry['slug']) && is_string($entry['slug'])) {
@@ -90,7 +92,17 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     $rosterMessageType = 'error';
                 } else {
                     $realNamesBySlug[$slug] = $realName;
-                    $rosterMessage = 'Character added to the roster.';
+                    $newCharacterSlug = $slug;
+                    $newCharacterLookup = fetchArmoryCharacter($slug);
+                    if ($newCharacterLookup['character'] === null) {
+                        $rosterMessage = 'Character added, but its Armory profile could not be loaded yet.';
+                        $rosterMessageType = 'error';
+                    } elseif (!cacheArmoryCharacter($slug, $newCharacterLookup)) {
+                        $rosterMessage = 'Character added and loaded now, but its Armory data could not be cached.';
+                        $rosterMessageType = 'error';
+                    } else {
+                        $rosterMessage = 'Character added and its Armory profile was refreshed.';
+                    }
                 }
             }
         }
@@ -108,7 +120,9 @@ foreach ($rosterEntries as $entry) {
     }
 
     $slug = $entry['slug'];
-    $result = loadArmoryCharacter($slug);
+    $result = $slug === $newCharacterSlug
+        ? $newCharacterLookup
+        : loadArmoryCharacter($slug);
     if ($result['character'] !== null) {
         $fetchedAt = $result['fetched_at'];
         if ($oldestArmoryFetchedAt === null || $fetchedAt < $oldestArmoryFetchedAt) {
@@ -192,6 +206,13 @@ foreach ($characters as $character) {
                     Horde <strong><?= $factionCounts['Horde'] ?></strong>
                 </button>
             </div>
+            <label class="roster-sort" for="roster-sort">
+                Sort by
+                <select id="roster-sort">
+                    <option value="name">Name (A–Z)</option>
+                    <option value="level">Level (high to low)</option>
+                </select>
+            </label>
         </section>
         <p id="filter-status" class="sr-only" aria-live="polite"></p>
 
@@ -206,7 +227,9 @@ foreach ($characters as $character) {
                     $armoryUrl = 'https://worldofwarcraft.blizzard.com/en-us/forever/eu/armory/character/'
                         . rawurlencode($character['slug']);
                     ?>
-                    <details class="character-card <?= $factionClass ?>">
+                    <details class="character-card <?= $factionClass ?>"
+                             data-sort-name="<?= escape($character['name']) ?>"
+                             data-sort-level="<?= (int) $character['level'] ?>">
                         <summary class="card-summary">
                             <div class="card-topline">
                                 <span class="faction-badge">
@@ -351,7 +374,36 @@ foreach ($characters as $character) {
         const factionFilters = document.querySelectorAll('[data-faction-filter]');
         const characterCards = document.querySelectorAll('.character-card');
         const filterStatus = document.getElementById('filter-status');
+        const characterGrid = document.getElementById('character-grid');
+        const rosterSort = document.getElementById('roster-sort');
         let activeFaction = null;
+
+        if (rosterSort && characterGrid) {
+            rosterSort.addEventListener('change', () => {
+                const sortByLevel = rosterSort.value === 'level';
+                const sortedCards = Array.from(characterCards).sort((first, second) => {
+                    if (sortByLevel) {
+                        const levelDifference = Number(second.dataset.sortLevel) - Number(first.dataset.sortLevel);
+                        if (levelDifference !== 0) {
+                            return levelDifference;
+                        }
+                    }
+
+                    return first.dataset.sortName.localeCompare(
+                        second.dataset.sortName,
+                        undefined,
+                        { numeric: true, sensitivity: 'base' }
+                    );
+                });
+
+                sortedCards.forEach((card) => characterGrid.appendChild(card));
+                if (filterStatus) {
+                    filterStatus.textContent = sortByLevel
+                        ? 'Characters sorted by level, highest first.'
+                        : 'Characters sorted by name, A to Z.';
+                }
+            });
+        }
 
         factionFilters.forEach((filter) => {
             filter.addEventListener('click', () => {

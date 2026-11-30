@@ -54,6 +54,44 @@ function armoryCharacterCachePath(string $slug): string
         . 'forever-friends-armory-' . hash('sha256', $slug) . '.json';
 }
 
+function cacheArmoryCharacter(string $slug, array $result): bool
+{
+    if (
+        !preg_match('/\A[a-z0-9-]+\z/', $slug)
+        || !isset($result['character'], $result['fetched_at'])
+        || !isValidArmoryCharacter($result['character'])
+        || !is_numeric($result['fetched_at'])
+    ) {
+        error_log('Could not cache invalid Blizzard armory data for slug: ' . $slug);
+        return false;
+    }
+
+    $cacheData = json_encode(
+        ['fetched_at' => (int) $result['fetched_at'], 'character' => $result['character']],
+        JSON_UNESCAPED_UNICODE
+    );
+    if ($cacheData === false) {
+        error_log('Could not encode character data for slug: ' . $slug);
+        return false;
+    }
+
+    $cachePath = armoryCharacterCachePath($slug);
+    $temporaryPath = tempnam(dirname($cachePath), basename($cachePath) . '.tmp-');
+    if ($temporaryPath === false) {
+        error_log('Could not create a temporary cache file for slug: ' . $slug);
+        return false;
+    }
+
+    $written = file_put_contents($temporaryPath, $cacheData, LOCK_EX);
+    if ($written !== strlen($cacheData) || !rename($temporaryPath, $cachePath)) {
+        @unlink($temporaryPath);
+        error_log('Could not save character data to cache for slug: ' . $slug);
+        return false;
+    }
+
+    return true;
+}
+
 function loadArmoryCharacter(string $slug): array
 {
     if (!preg_match('/\A[a-z0-9-]+\z/', $slug)) {

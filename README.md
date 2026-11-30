@@ -12,9 +12,11 @@ AI was used to built this website.
 
 - Shared roster of friends and their World of Warcraft characters
 - Alliance and Horde faction filters
+- Sortable roster by character name or level
 - Expandable character cards with level, specialization, and profession details
 - Direct links to Blizzard's official character profiles
 - Form for adding characters from a slug or Armory URL
+- Immediate Armory lookup and cache update when adding a character
 - Cached Armory data with a daily CLI refresh
 - Responsive dark interface styled for a permanent friends' guild
 
@@ -48,6 +50,7 @@ return [
 ```
 
 Characters can also be added through the form on the page. The web server needs write permission for `characters.php` for this feature to work.
+When added through the form, a character's Armory profile is fetched immediately and saved to the cache.
 
 ## Requirements
 
@@ -84,6 +87,6 @@ The refresh script has locking to prevent concurrent runs and skips invalid rost
 
 ## Notes
 
-- Character pages that have not been cached or whose cache cannot be loaded will show a loading error until the refresh script succeeds.
+- Characters added through the form are looked up immediately; if Blizzard cannot load a profile at that time, its loading error is shown and the scheduled refresh can try again.
 - Armory page changes by Blizzard may require updates to `armory.php`.
 - This project is intended for a trusted private friend group; it does not include authentication or an admin authorization layer.
