@@ -64,44 +64,46 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         $rosterMessage = 'That character is already on the roster.';
         $rosterMessageType = 'error';
     } else {
-        $rosterEntries[] = ['real_name' => $realName, 'slug' => $slug];
-        $contents = "<?php\n\nreturn " . var_export($rosterEntries, true) . ";\n";
-        $rosterFile = fopen(__DIR__ . '/characters.php', 'c');
-
-        if ($rosterFile === false) {
-            array_pop($rosterEntries);
-            $rosterMessage = 'The roster could not be updated. Please try again.';
+        $newCharacterLookup = fetchArmoryCharacter($slug);
+        if ($newCharacterLookup['character'] === null) {
+            $rosterMessage = $newCharacterLookup['error'];
             $rosterMessageType = 'error';
         } else {
-            if (!flock($rosterFile, LOCK_EX)) {
-                fclose($rosterFile);
+            $rosterEntries[] = ['real_name' => $realName, 'slug' => $slug];
+            $contents = "<?php\n\nreturn " . var_export($rosterEntries, true) . ";\n";
+            $rosterFile = fopen(__DIR__ . '/characters.php', 'c');
+
+            if ($rosterFile === false) {
                 array_pop($rosterEntries);
                 $rosterMessage = 'The roster could not be updated. Please try again.';
                 $rosterMessageType = 'error';
             } else {
-                ftruncate($rosterFile, 0);
-                rewind($rosterFile);
-                $written = fwrite($rosterFile, $contents);
-                $flushed = fflush($rosterFile);
-                flock($rosterFile, LOCK_UN);
-                fclose($rosterFile);
-
-                if ($written !== strlen($contents) || !$flushed) {
+                if (!flock($rosterFile, LOCK_EX)) {
+                    fclose($rosterFile);
                     array_pop($rosterEntries);
                     $rosterMessage = 'The roster could not be updated. Please try again.';
                     $rosterMessageType = 'error';
                 } else {
-                    $realNamesBySlug[$slug] = $realName;
-                    $newCharacterSlug = $slug;
-                    $newCharacterLookup = fetchArmoryCharacter($slug);
-                    if ($newCharacterLookup['character'] === null) {
-                        $rosterMessage = 'Character added, but its Armory profile could not be loaded yet.';
-                        $rosterMessageType = 'error';
-                    } elseif (!cacheArmoryCharacter($slug, $newCharacterLookup)) {
-                        $rosterMessage = 'Character added and loaded now, but its Armory data could not be cached.';
+                    ftruncate($rosterFile, 0);
+                    rewind($rosterFile);
+                    $written = fwrite($rosterFile, $contents);
+                    $flushed = fflush($rosterFile);
+                    flock($rosterFile, LOCK_UN);
+                    fclose($rosterFile);
+
+                    if ($written !== strlen($contents) || !$flushed) {
+                        array_pop($rosterEntries);
+                        $rosterMessage = 'The roster could not be updated. Please try again.';
                         $rosterMessageType = 'error';
                     } else {
-                        $rosterMessage = 'Character added and its Armory profile was refreshed.';
+                        $realNamesBySlug[$slug] = $realName;
+                        $newCharacterSlug = $slug;
+                        if (!cacheArmoryCharacter($slug, $newCharacterLookup)) {
+                            $rosterMessage = 'Character added and loaded now, but its Armory data could not be cached.';
+                            $rosterMessageType = 'error';
+                        } else {
+                            $rosterMessage = 'Character added and its Armory profile was refreshed.';
+                        }
                     }
                 }
             }

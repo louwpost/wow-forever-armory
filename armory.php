@@ -167,6 +167,9 @@ function fetchArmoryCharacter(string $slug): array
     }
     if ($statusCode !== 200) {
         error_log('Blizzard armory returned HTTP ' . $statusCode . ' for character slug: ' . $slug);
+        if ($statusCode === 404) {
+            return ['character' => null, 'error' => 'This character could not be found on the Blizzard Armory.'];
+        }
         return ['character' => null, 'error' => 'Blizzard armory data could not be loaded. Please try again later.'];
     }
 

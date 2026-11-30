@@ -50,7 +50,7 @@ return [
 ```
 
 Characters can also be added through the form on the page. The web server needs write permission for `characters.php` for this feature to work.
-When added through the form, a character's Armory profile is fetched immediately and saved to the cache.
+When added through the form, a character's Armory profile is fetched immediately. The character is only added to `characters.php` if the profile is found; otherwise, an error is shown and the roster remains unchanged.
 
 ## Requirements
 
@@ -87,6 +87,6 @@ The refresh script has locking to prevent concurrent runs and skips invalid rost
 
 ## Notes
 
-- Characters added through the form are looked up immediately; if Blizzard cannot load a profile at that time, its loading error is shown and the scheduled refresh can try again.
+- Characters submitted through the form are looked up before being added; profiles not found on Blizzard's Armory are rejected and are not added to the roster.
 - Armory page changes by Blizzard may require updates to `armory.php`.
 - This project is intended for a trusted private friend group; it does not include authentication or an admin authorization layer.
