@@ -201,18 +201,21 @@ function fetchArmoryCharacter(string $slug): array
     $ruleset = $profile['ruleset']['name'] ?? null;
     $ruleset = is_string($ruleset) ? trim($ruleset) : '';
     $specialization = null;
+    $mostSpentPoints = -1;
     if (isset($profile['specs']) && is_array($profile['specs'])) {
         foreach ($profile['specs'] as $spec) {
             if (
                 is_array($spec)
-                && ($spec['active'] ?? false) === true
                 && isset($spec['name'])
                 && is_string($spec['name'])
+                && isset($spec['spentPoints'])
+                && is_numeric($spec['spentPoints'])
             ) {
                 $specName = trim($spec['name']);
-                if ($specName !== '') {
+                $spentPoints = (int) $spec['spentPoints'];
+                if ($specName !== '' && $spentPoints > $mostSpentPoints) {
                     $specialization = $specName;
-                    break;
+                    $mostSpentPoints = $spentPoints;
                 }
             }
         }

@@ -138,6 +138,11 @@ foreach ($rosterEntries as $entry) {
 }
 
 usort($characters, static function (array $first, array $second): int {
+    $levelDifference = (int) $second['level'] - (int) $first['level'];
+    if ($levelDifference !== 0) {
+        return $levelDifference;
+    }
+
     return strnatcasecmp($first['name'], $second['name']);
 });
 
@@ -212,7 +217,7 @@ foreach ($characters as $character) {
                 Sort by
                 <select id="roster-sort">
                     <option value="name">Name (A–Z)</option>
-                    <option value="level">Level (high to low)</option>
+                    <option value="level" selected>Level (high to low)</option>
                 </select>
             </label>
         </section>
